@@ -1,14 +1,16 @@
 use crate::kobo::{BookMetadata, Client};
 use bytes::Bytes;
 use gpui_kit::{AppContext as _, Context, Entity, Task, Window, component::select::SelectState};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 
 #[derive(Debug)]
 pub struct Library {
     pub client: Entity<Client>,
     pub books: BTreeMap<String, Vec<BookMetadata>>,
-    pub active_downloads: HashSet<String>,
     pub series_select: Entity<SelectState<Vec<String>>>,
+    /// Downloads in progress, keyed by revision id. A book shows a spinner while it
+    /// has an entry. Dropping the library (logging out) cancels them all.
+    pub downloads: HashMap<String, Task<()>>,
     /// Held so that logging out, which drops the library, cancels the refresh
     /// instead of letting it fail against the logged out client.
     pub refresh_task: Option<Task<bool>>,
@@ -23,7 +25,7 @@ impl Library {
             series_select,
             refresh_task: None,
             books: BTreeMap::default(),
-            active_downloads: HashSet::new(),
+            downloads: HashMap::new(),
         }
     }
 

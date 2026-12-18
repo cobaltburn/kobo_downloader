@@ -1,12 +1,13 @@
 use crate::{
-    dialogs::{TaskExt as _, select_save_file},
-    error::{Error, Result},
+    dialogs::{ErrorDialog as _, select_save_file},
+    error::Result,
     kobo::drm::remove_kobo_drm,
     screen::Library,
     steps::{LoadStep, run_steps},
 };
 use async_compat::Compat;
 use gpui_kit::{AppContext, ClickEvent, Context, EventEmitter, Task, Window};
+use rfd::FileHandle;
 use smol::stream::StreamExt as _;
 
 /// Requests the library can't handle itself, so it sends them to the `Downloader`.
@@ -63,41 +64,66 @@ impl Library {
         })
     }
 
+    /// Asks where to save the book, then starts downloading it. The save dialog runs
+    /// outside `downloads`, so the spinner only shows once a file has been picked.
     pub fn download_epub(
         &mut self,
-        isbn: String,
         title: String,
-        product_id: String,
-        window: &Window,
+        revision_id: String,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let client = self.client.read_with(cx, |this, _| this.clone());
-        cx.spawn(async move |this, cx| {
+        cx.spawn_in(window, async move |this, cx| {
             let Some(handle) = select_save_file(title).await else {
-                return Ok(());
+                return;
             };
+            // Fails only if the library was dropped (logged out), leaving nothing to do.
+            this.update_in(cx, |this, window, cx| {
+                this.start_download(revision_id, handle, window, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
 
-            this.update(cx, |this, cx| {
-                this.active_downloads.insert(isbn.clone());
-                cx.notify();
-            })?;
+    fn start_download(
+        &mut self,
+        revision_id: String,
+        handle: FileHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // Inserting a second task would drop, and so cancel, the first one.
+        if self.downloads.contains_key(&revision_id) {
+            return;
+        }
 
-            let key = client.user.sha256_key();
-            let task = cx
+        let client = self.client.read(cx).clone();
+        let key = client.user.sha256_key();
+        let id = revision_id.clone();
+
+        let task = cx.spawn_in(window, async move |this, cx| {
+            let product_id = id.clone();
+            let result = cx
                 .background_spawn(async move {
                     let (temp_path, content_keys) = client.download_raw_epub(&product_id).await?;
                     remove_kobo_drm(&key, temp_path, handle.path(), &content_keys)
                 })
                 .await;
 
-            this.update(cx, |this, cx| {
-                this.active_downloads.remove(&isbn);
+            // This must be the last thing the task does: removing its entry drops, and
+            // so cancels, this task. The error dialog is spawned as a task of its own.
+            this.update_in(cx, |this, window, cx| {
+                this.downloads.remove(&id);
+                if let Err(error) = result {
+                    error.prompt("Failed to download epub", window, cx);
+                }
                 cx.notify();
-            })?;
-            task?;
+            })
+            .ok();
+        });
 
-            Ok::<_, Error>(())
-        })
-        .detach_and_prompt_err("Failed to download epub", window, cx);
+        self.downloads.insert(revision_id, task);
+        cx.notify();
     }
 }

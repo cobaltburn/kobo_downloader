@@ -49,14 +49,13 @@ impl Library {
     }
 
     pub fn book_icon(&self, book: &BookMetadata, cx: &Context<Self>) -> impl IntoElement {
-        let isbn = book.isbn.clone();
         let title = book.title.clone();
         let revision_id = book.revision_id.clone();
-        let active = self.active_downloads.contains(&isbn);
+        let active = self.downloads.contains_key(&revision_id);
 
         BookIcon::new(book.title.as_str(), book.cover_image.clone(), active).on_click(cx.listener(
             move |this, _: &ClickEvent, window, cx| {
-                this.download_epub(isbn.clone(), title.clone(), revision_id.clone(), window, cx)
+                this.download_epub(title.clone(), revision_id.clone(), window, cx)
             },
         ))
     }
