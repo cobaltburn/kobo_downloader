@@ -1,5 +1,5 @@
 mod client;
-mod drm;
+pub mod drm;
 pub mod parse;
 mod resources;
 mod token;

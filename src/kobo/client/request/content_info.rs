@@ -1,8 +1,6 @@
 use serde::{Deserialize, Serialize};
 
 pub const KDRM: &str = "KDRM";
-pub const ADOBE_DRM: &str = "AdobeDrm";
-const DRM_TYPES: [&str; 2] = [KDRM, ADOBE_DRM];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]

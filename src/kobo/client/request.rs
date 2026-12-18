@@ -7,6 +7,7 @@ use crate::{
         parse::{SignInPage, parse_sign_in_page},
     },
 };
+use async_compat::Compat;
 use bytes::Bytes;
 use futures::{Stream, StreamExt as _, future, stream};
 use reqwest::Url;
@@ -166,20 +167,14 @@ impl Client {
             .buffer_unordered(5)
     }
 
-    pub async fn download_raw_epub(
-        &self,
-        product_id: String,
-    ) -> Result<(PathBuf, Vec<ContentKey>)> {
+    pub async fn download_raw_epub(&self, product_id: &str) -> Result<(PathBuf, Vec<ContentKey>)> {
         let client = self.client_with_auth()?;
         let url = self.resources.content_access_book(&product_id);
-        let content_info = client
+        let request = client
             .get(url)
-            .query(&[("DisplayProfile", DISPLAY_PROFILE)])
-            .send()
-            .await?
-            .error_for_status()?
-            .json::<ContentInfo>()
-            .await?;
+            .query(&[("DisplayProfile", DISPLAY_PROFILE)]);
+        let response = Compat::new(request.send()).await?.error_for_status()?;
+        let content_info = Compat::new(response.json::<ContentInfo>()).await?;
 
         let (drm_type, download_url) = content_info
             .content_url()
@@ -187,16 +182,15 @@ impl Client {
             .ok_or_else(|| Error::error("No valid download urls found"))?;
         log::debug!("drm type: {drm_type}");
 
-        let mut stream = client
-            .get(download_url)
-            .send()
+        let response = Compat::new(client.get(download_url).send())
             .await?
-            .error_for_status()?
-            .bytes_stream();
+            .error_for_status()?;
+        let mut stream = response.bytes_stream();
 
         let temp_path = TEMP_DIR.join(product_id);
+
         let mut file = File::create(&temp_path).await?;
-        while let Some(bytes) = stream.next().await {
+        while let Some(bytes) = Compat::new(stream.next()).await {
             file.write_all(&bytes?).await?;
         }
         file.flush().await?;

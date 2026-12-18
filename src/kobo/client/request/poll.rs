@@ -19,7 +19,6 @@ pub async fn poll_activation(client: reqwest::Client, url: Url) -> Result<Option
     let mut failures = 0;
 
     while Instant::now() < deadline {
-        // Not `Timer::interval`, which fires every missed tick at once after a slow request.
         Timer::after(POLL_INTERVAL).await;
 
         let response = match poll_once(&client, &url).await {

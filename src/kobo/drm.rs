@@ -11,20 +11,20 @@ use aes::{
 };
 use base64::{Engine as _, engine::general_purpose};
 use std::{
-    fs,
+    fs::{self, File},
     io::{Read as _, Write as _},
-    path::PathBuf,
+    path::Path,
 };
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 pub fn remove_kobo_drm(
     key: Vec<u8>,
-    temp_path: PathBuf,
-    save_path: PathBuf,
+    temp_path: impl AsRef<Path>,
+    save_path: impl AsRef<Path>,
     content_keys: Vec<ContentKey>,
 ) -> Result<()> {
-    let mut archive = ZipArchive::new(std::fs::File::open(&temp_path)?)?;
-    let mut new_archive = ZipWriter::new(std::fs::File::create(save_path)?);
+    let mut archive = ZipArchive::new(File::open(&temp_path)?)?;
+    let mut new_archive = ZipWriter::new(File::create(save_path)?);
     for i in 0..archive.len() {
         let name = archive
             .name_for_index(i)

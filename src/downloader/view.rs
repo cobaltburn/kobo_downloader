@@ -6,9 +6,9 @@ use gpui_kit::{
 
 impl Render for Downloader {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div().p_2().size_full().child(match self.screen.clone() {
-            Screen::SignIn(entity) => entity.into_any_element(),
-            Screen::Library(entity) => entity.into_any_element(),
+        div().p_2().size_full().child(match &self.screen {
+            Screen::SignIn(sign_in) => self.sign_in(sign_in, cx),
+            Screen::Library(library) => library.clone().into_any_element(),
             Screen::Landing => self.landing(cx),
         })
     }

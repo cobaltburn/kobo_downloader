@@ -1,6 +1,6 @@
 use crate::screen::Library;
 use gpui_kit::{
-    ClickEvent, Context, IntoElement, ParentElement as _, Styled as _,
+    Context, IntoElement, ParentElement as _, Styled as _,
     assets::IconName,
     base::h_flex,
     component::{
@@ -12,7 +12,7 @@ use gpui_kit::{
 };
 
 impl Library {
-    pub fn top_bar(&self, _: &Context<Self>) -> impl IntoElement {
+    pub fn top_bar(&self, cx: &Context<Self>) -> impl IntoElement {
         h_flex()
             .p_2()
             .gap_2()
@@ -22,7 +22,8 @@ impl Library {
             .child(
                 Button::new("refresh-button")
                     .primary()
-                    .child(IconName::RefreshCw),
+                    .child(IconName::RefreshCw)
+                    .on_click(cx.listener(Self::refresh_library)),
             )
     }
 
@@ -39,7 +40,6 @@ impl Library {
     }
 
     pub fn book_icons(&self, cx: &Context<Self>) -> impl Iterator<Item = impl IntoElement> {
-        self.visible_books(cx)
-            .map(|book| book.icon(cx.listener(|_, _: &ClickEvent, _, _| /* TODO */ ())))
+        self.visible_books(cx).map(|book| book.icon(cx))
     }
 }

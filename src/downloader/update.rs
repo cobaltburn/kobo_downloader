@@ -1,21 +1,26 @@
 use crate::{
-    downloader::{CONFIG_FILE, Downloader, InitStep, settings::Settings},
+    downloader::{CONFIG_FILE, Downloader, settings::Settings},
     error::Result,
     kobo::request::{SignInSession, UserInfo, poll_activation},
-    screen::{Screen, SignIn},
+    screen::{LoadStep, Screen, SignIn},
 };
 use async_compat::Compat;
 use futures::StreamExt;
-use gpui_kit::{AppContext as _, ClickEvent, Context, Task, Window};
+use gpui_kit::{App, AppContext as _, ClickEvent, Context, Task, Window};
 use smol::fs;
 
 impl Downloader {
+    pub fn authenticate_in(&self, _: &mut Window, cx: &mut Context<Self>) -> Task<Result<()>> {
+        self.authenticate(cx)
+    }
+
     pub fn authenticate(&self, cx: &mut Context<Self>) -> Task<Result<()>> {
-        let client = self.client.clone();
+        let client = self.client.read(cx).clone();
         cx.spawn(async move |this, cx| {
             let response = Compat::new(client.authenticate()).await?;
             this.update(cx, |this, cx| {
-                this.client.set_auth_token(response);
+                this.client
+                    .update(cx, |client, _| client.set_auth_token(response));
                 cx.notify();
             })?;
 
@@ -23,43 +28,54 @@ impl Downloader {
         })
     }
 
+    pub fn initialization_in(&self, _: &mut Window, cx: &mut Context<Self>) -> Task<Result<()>> {
+        self.initialization(cx)
+    }
+
     pub fn initialization(&self, cx: &mut Context<Self>) -> Task<Result<()>> {
-        let client = self.client.clone();
+        let client = self.client.read(cx).clone();
         cx.spawn(async move |this, cx| {
             let resources = Compat::new(client.initialization()).await?;
             log::info!("resources: {resources:#?}");
             this.update(cx, |this, cx| {
-                this.client.set_resources(resources);
+                this.client
+                    .update(cx, |client, _| client.set_resources(resources));
                 cx.notify();
             })?;
             Ok(())
         })
     }
 
-    pub fn set_books(&self, cx: &mut Context<Self>) -> Task<Result<()>> {
-        let Screen::Library(library) = self.screen.clone() else {
+    pub fn set_books(&self, window: &mut Window, cx: &mut Context<Self>) -> Task<Result<()>> {
+        let Screen::Library(library) = &self.screen else {
             return Task::ready(Ok(()));
         };
+        let library = library.clone();
 
-        let client = self.client.clone();
-        cx.spawn(async move |_, cx| {
+        let client = self.client.read(cx).clone();
+        cx.spawn_in(window, async move |_, cx| {
             let books = Compat::new(client.get_book_list()).await?;
-            library.update(cx, |this, cx| {
-                this.books = books;
+            library.update_in(cx, |this, window, cx| {
+                this.set_books(books, window, cx);
                 cx.notify();
-            });
+            })?;
             Ok(())
         })
     }
 
+    pub fn set_book_covers_in(&self, _: &mut Window, cx: &mut Context<Self>) -> Task<Result<()>> {
+        self.set_book_covers(cx)
+    }
+
     pub fn set_book_covers(&self, cx: &mut Context<Self>) -> Task<Result<()>> {
-        let Screen::Library(library) = self.screen.clone() else {
+        let Screen::Library(library) = &self.screen else {
             return Task::ready(Ok(()));
         };
+        let library = library.clone();
         let cover_ids: Vec<_> = library.read_with(cx, |this, _| {
             this.cover_ids().map(ToString::to_string).collect()
         });
-        let client = self.client.clone();
+        let client = self.client.read(cx).clone();
         cx.spawn(async move |_, cx| {
             let mut stream = client.book_cover_stream(&cover_ids);
 
@@ -77,15 +93,19 @@ impl Downloader {
         })
     }
 
+    pub fn save_settings_in(&self, _: &mut Window, cx: &mut Context<Self>) -> Task<Result<()>> {
+        self.save_settings(cx)
+    }
+
     pub fn save_settings(&self, cx: &mut Context<Self>) -> Task<Result<()>> {
-        let auth_token = self
-            .client
+        let client = self.client.read(cx);
+        let auth_token = client
             .auth_token
             .as_ref()
             .map(|token| token.read().unwrap().clone());
 
         let settings = Settings {
-            user: self.client.user.clone(),
+            user: client.user.clone(),
             auth_token,
         };
 
@@ -108,24 +128,26 @@ impl Downloader {
     }
 
     /// The sign in url only exists once `initialization` has finished.
-    pub fn can_sign_in(&self) -> bool {
-        !self.signing_in && !self.client.resources.sign_in_page.is_empty()
+    pub fn can_sign_in(&self, cx: &App) -> bool {
+        !self.signing_in && !self.client.read(cx).resources.sign_in_page.is_empty()
     }
 
     pub fn active_on_web(&mut self, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.can_sign_in() {
+        if !self.can_sign_in(cx) {
             return;
         }
         self.signing_in = true;
         cx.notify();
 
-        let client = self.client.clone();
+        let client = self.client.read(cx).clone();
         let request = cx.background_spawn(Compat::new(async move { client.start_sign_in().await }));
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
             this.update_in(cx, |this, window, cx| {
                 this.signing_in = false;
                 match result {
+                    // The old code was used while this one was loading.
+                    Ok(_) if matches!(this.screen, Screen::Library(_)) => (),
                     Ok(session) => this.show_sign_in(session, window, cx),
                     Err(error) => error.prompt("Failed to get login information", window, cx),
                 }
@@ -142,7 +164,7 @@ impl Downloader {
             poll_url,
         } = session;
 
-        let http = self.client.client.clone();
+        let http = self.client.read(cx).client.clone();
         let poll = cx.background_spawn(Compat::new(poll_activation(http, poll_url)));
         let poll_task = cx.spawn_in(window, async move |this, cx| {
             let result = poll.await;
@@ -152,7 +174,7 @@ impl Downloader {
             .ok();
         });
 
-        self.screen = Screen::SignIn(cx.new(|_| SignIn::new(qr_code, code, poll_task)));
+        self.screen = Screen::SignIn(SignIn::new(qr_code, code, poll_task));
     }
 
     fn finish_sign_in(
@@ -163,10 +185,12 @@ impl Downloader {
     ) {
         match result {
             Ok(Some(user)) => {
-                self.client
-                    .user
-                    .update_user_info(user.email, user.user_key, user.user_id);
-                self.load_libary(window, cx);
+                self.client.update(cx, |client, _| {
+                    client
+                        .user
+                        .update_user_info(user.email, user.user_key, user.user_id)
+                });
+                self.load_library(window, cx);
             }
             Ok(None) => self.screen = Screen::Landing,
             Err(error) => {
@@ -177,27 +201,40 @@ impl Downloader {
         cx.notify();
     }
 
-    pub fn load_libary(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn load_library(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.set_default_library(window, cx);
-        let steps: Vec<(&'static str, InitStep)> = vec![
-            ("Failed to authenticate", Self::authenticate),
-            ("Failed to update config", Self::save_settings),
+        let steps: Vec<(&'static str, LoadStep<Self>)> = vec![
+            ("Failed to authenticate", Self::authenticate_in),
+            ("Failed to update config", Self::save_settings_in),
             ("Failed to get books", Self::set_books),
-            ("Failed to get book covers", Self::set_book_covers),
+            ("Failed to get book covers", Self::set_book_covers_in),
         ];
+        self.run_steps(steps, window, cx).detach();
+    }
 
+    /// Runs the steps in order, stopping at the first failure and showing its error.
+    /// Resolves to whether they all succeeded.
+    ///
+    /// Each step clones the client when it starts, so a step must only be started
+    /// once the previous one has finished updating the entity (auth token, resources, books).
+    pub fn run_steps(
+        &self,
+        steps: Vec<(&'static str, LoadStep<Self>)>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Task<bool> {
         cx.spawn_in(window, async move |this, cx| {
             for (title, step) in steps {
-                let result = match this.update(cx, |this, cx| step(this, cx)) {
+                let result = match this.update_in(cx, |this, window, cx| step(this, window, cx)) {
                     Ok(task) => task.await,
                     Err(error) => Err(error.into()),
                 };
                 if let Err(error) = result {
                     error.display_error(title, cx);
-                    break;
+                    return false;
                 }
             }
+            true
         })
-        .detach();
     }
 }

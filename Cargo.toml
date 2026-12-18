@@ -12,7 +12,7 @@ bytes = "1.12.2"
 config = { version = "0.15.27", features = ["json"] }
 ecb = { version = "0.2.1", features = ["block-padding"] }
 futures = "0.3.34"
-gpui-kit = { version = "0.12.0", features = ["gpui-fast"] }
+gpui-kit = { version = "1.0.0", features = ["gpui-fast"] }
 hex = "0.4.3"
 http = "1.6.0"
 log = { version = "0.4.35", features = ["max_level_debug"] }

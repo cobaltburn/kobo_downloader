@@ -1248,3 +1248,184 @@
     productsv2: "https://storeapi.kobo.com/v2/products",
     related_items: "https://storeapi.kobo.com/v1/products/{Id}/related",
 }
+2026-12-17T18:04:19.788892Z  INFO kobo_downloader::kobo::client::request: authenticate url: https://storeapi.kobo.com/v1/auth/device
+2026-12-17T18:04:20.692621Z  INFO kobo_downloader::kobo::client::request: initialization url: https://storeapi.kobo.com/v1/initialization
+2026-12-17T18:04:20.809628Z  INFO kobo_downloader::downloader::update: resources: Resources {
+    get_download_link: "https://storeapi.kobo.com/v1/library/downloadlink",
+    get_download_keys: "https://storeapi.kobo.com/v1/library/downloadkeys",
+    image_url_template: "https://cdn.kobo.com/book-images/{ImageId}/{Width}/{Height}/false/image.jpg",
+    library_sync: "https://storeapi.kobo.com/v1/library/sync",
+    library_search: "https://storeapi.kobo.com/v1/library/search",
+    library_items: "https://storeapi.kobo.com/v1/user/library",
+    device_auth: "https://storeapi.kobo.com/v1/auth/device",
+    device_refresh: "https://storeapi.kobo.com/v1/auth/refresh",
+    sign_in_page: "https://auth.kobobooks.com/ActivateOnWeb",
+    content_access_book: "https://storeapi.kobo.com/v1/products/books/{ProductId}/access",
+    remaining_book_series: "https://storeapi.kobo.com/v1/products/books/series/{SeriesId}",
+    book: "https://storeapi.kobo.com/v1/products/books/{ProductId}",
+    library_book: "https://storeapi.kobo.com/v1/user/library/books/{LibraryItemId}",
+    productsv2: "https://storeapi.kobo.com/v2/products",
+    related_items: "https://storeapi.kobo.com/v1/products/{Id}/related",
+}
+2026-12-17T19:00:18.708014Z  INFO kobo_downloader::kobo::client::request: authenticate url: https://storeapi.kobo.com/v1/auth/device
+2026-12-17T19:00:24.348861Z  INFO kobo_downloader::kobo::client::request: initialization url: https://storeapi.kobo.com/v1/initialization
+2026-12-17T19:00:24.455502Z  INFO kobo_downloader::downloader::update: resources: Resources {
+    get_download_link: "https://storeapi.kobo.com/v1/library/downloadlink",
+    get_download_keys: "https://storeapi.kobo.com/v1/library/downloadkeys",
+    image_url_template: "https://cdn.kobo.com/book-images/{ImageId}/{Width}/{Height}/false/image.jpg",
+    library_sync: "https://storeapi.kobo.com/v1/library/sync",
+    library_search: "https://storeapi.kobo.com/v1/library/search",
+    library_items: "https://storeapi.kobo.com/v1/user/library",
+    device_auth: "https://storeapi.kobo.com/v1/auth/device",
+    device_refresh: "https://storeapi.kobo.com/v1/auth/refresh",
+    sign_in_page: "https://auth.kobobooks.com/ActivateOnWeb",
+    content_access_book: "https://storeapi.kobo.com/v1/products/books/{ProductId}/access",
+    remaining_book_series: "https://storeapi.kobo.com/v1/products/books/series/{SeriesId}",
+    book: "https://storeapi.kobo.com/v1/products/books/{ProductId}",
+    library_book: "https://storeapi.kobo.com/v1/user/library/books/{LibraryItemId}",
+    productsv2: "https://storeapi.kobo.com/v2/products",
+    related_items: "https://storeapi.kobo.com/v1/products/{Id}/related",
+}
+2026-12-17T19:12:16.472654Z  INFO kobo_downloader::kobo::client::request: authenticate url: https://storeapi.kobo.com/v1/auth/device
+2026-12-17T19:12:17.044807Z  INFO kobo_downloader::kobo::client::request: initialization url: https://storeapi.kobo.com/v1/initialization
+2026-12-17T19:12:17.156717Z  INFO kobo_downloader::downloader::update: resources: Resources {
+    get_download_link: "https://storeapi.kobo.com/v1/library/downloadlink",
+    get_download_keys: "https://storeapi.kobo.com/v1/library/downloadkeys",
+    image_url_template: "https://cdn.kobo.com/book-images/{ImageId}/{Width}/{Height}/false/image.jpg",
+    library_sync: "https://storeapi.kobo.com/v1/library/sync",
+    library_search: "https://storeapi.kobo.com/v1/library/search",
+    library_items: "https://storeapi.kobo.com/v1/user/library",
+    device_auth: "https://storeapi.kobo.com/v1/auth/device",
+    device_refresh: "https://storeapi.kobo.com/v1/auth/refresh",
+    sign_in_page: "https://auth.kobobooks.com/ActivateOnWeb",
+    content_access_book: "https://storeapi.kobo.com/v1/products/books/{ProductId}/access",
+    remaining_book_series: "https://storeapi.kobo.com/v1/products/books/series/{SeriesId}",
+    book: "https://storeapi.kobo.com/v1/products/books/{ProductId}",
+    library_book: "https://storeapi.kobo.com/v1/user/library/books/{LibraryItemId}",
+    productsv2: "https://storeapi.kobo.com/v2/products",
+    related_items: "https://storeapi.kobo.com/v1/products/{Id}/related",
+}
+2026-12-17T19:17:09.916165Z  INFO kobo_downloader::kobo::client::request: authenticate url: https://storeapi.kobo.com/v1/auth/device
+2026-12-17T19:17:11.655282Z  INFO kobo_downloader::kobo::client::request: initialization url: https://storeapi.kobo.com/v1/initialization
+2026-12-17T19:17:11.854869Z  INFO kobo_downloader::downloader::update: resources: Resources {
+    get_download_link: "https://storeapi.kobo.com/v1/library/downloadlink",
+    get_download_keys: "https://storeapi.kobo.com/v1/library/downloadkeys",
+    image_url_template: "https://cdn.kobo.com/book-images/{ImageId}/{Width}/{Height}/false/image.jpg",
+    library_sync: "https://storeapi.kobo.com/v1/library/sync",
+    library_search: "https://storeapi.kobo.com/v1/library/search",
+    library_items: "https://storeapi.kobo.com/v1/user/library",
+    device_auth: "https://storeapi.kobo.com/v1/auth/device",
+    device_refresh: "https://storeapi.kobo.com/v1/auth/refresh",
+    sign_in_page: "https://auth.kobobooks.com/ActivateOnWeb",
+    content_access_book: "https://storeapi.kobo.com/v1/products/books/{ProductId}/access",
+    remaining_book_series: "https://storeapi.kobo.com/v1/products/books/series/{SeriesId}",
+    book: "https://storeapi.kobo.com/v1/products/books/{ProductId}",
+    library_book: "https://storeapi.kobo.com/v1/user/library/books/{LibraryItemId}",
+    productsv2: "https://storeapi.kobo.com/v2/products",
+    related_items: "https://storeapi.kobo.com/v1/products/{Id}/related",
+}
+2026-12-17T19:17:11.879487Z  INFO kobo_downloader::kobo::client::request: get_book_list url: https://storeapi.kobo.com/v1/library/sync
+2026-12-17T19:24:26.805440Z  INFO kobo_downloader::kobo::client::request: authenticate url: https://storeapi.kobo.com/v1/auth/device
+2026-12-17T19:24:33.138100Z  INFO kobo_downloader::kobo::client::request: initialization url: https://storeapi.kobo.com/v1/initialization
+2026-12-17T19:24:33.340215Z  INFO kobo_downloader::downloader::update: resources: Resources {
+    get_download_link: "https://storeapi.kobo.com/v1/library/downloadlink",
+    get_download_keys: "https://storeapi.kobo.com/v1/library/downloadkeys",
+    image_url_template: "https://cdn.kobo.com/book-images/{ImageId}/{Width}/{Height}/false/image.jpg",
+    library_sync: "https://storeapi.kobo.com/v1/library/sync",
+    library_search: "https://storeapi.kobo.com/v1/library/search",
+    library_items: "https://storeapi.kobo.com/v1/user/library",
+    device_auth: "https://storeapi.kobo.com/v1/auth/device",
+    device_refresh: "https://storeapi.kobo.com/v1/auth/refresh",
+    sign_in_page: "https://auth.kobobooks.com/ActivateOnWeb",
+    content_access_book: "https://storeapi.kobo.com/v1/products/books/{ProductId}/access",
+    remaining_book_series: "https://storeapi.kobo.com/v1/products/books/series/{SeriesId}",
+    book: "https://storeapi.kobo.com/v1/products/books/{ProductId}",
+    library_book: "https://storeapi.kobo.com/v1/user/library/books/{LibraryItemId}",
+    productsv2: "https://storeapi.kobo.com/v2/products",
+    related_items: "https://storeapi.kobo.com/v1/products/{Id}/related",
+}
+2026-12-17T19:24:33.343317Z  INFO kobo_downloader::kobo::client::request: get_book_list url: https://storeapi.kobo.com/v1/library/sync
+2026-12-18T13:55:14.534694Z  INFO kobo_downloader::kobo::client::request: authenticate url: https://storeapi.kobo.com/v1/auth/device
+2026-12-18T13:55:15.617703Z  INFO kobo_downloader::kobo::client::request: initialization url: https://storeapi.kobo.com/v1/initialization
+2026-12-18T13:55:15.821349Z  INFO kobo_downloader::downloader::update: resources: Resources {
+    get_download_link: "https://storeapi.kobo.com/v1/library/downloadlink",
+    get_download_keys: "https://storeapi.kobo.com/v1/library/downloadkeys",
+    image_url_template: "https://cdn.kobo.com/book-images/{ImageId}/{Width}/{Height}/false/image.jpg",
+    library_sync: "https://storeapi.kobo.com/v1/library/sync",
+    library_search: "https://storeapi.kobo.com/v1/library/search",
+    library_items: "https://storeapi.kobo.com/v1/user/library",
+    device_auth: "https://storeapi.kobo.com/v1/auth/device",
+    device_refresh: "https://storeapi.kobo.com/v1/auth/refresh",
+    sign_in_page: "https://auth.kobobooks.com/ActivateOnWeb",
+    content_access_book: "https://storeapi.kobo.com/v1/products/books/{ProductId}/access",
+    remaining_book_series: "https://storeapi.kobo.com/v1/products/books/series/{SeriesId}",
+    book: "https://storeapi.kobo.com/v1/products/books/{ProductId}",
+    library_book: "https://storeapi.kobo.com/v1/user/library/books/{LibraryItemId}",
+    productsv2: "https://storeapi.kobo.com/v2/products",
+    related_items: "https://storeapi.kobo.com/v1/products/{Id}/related",
+}
+2026-12-18T13:55:15.823563Z  INFO kobo_downloader::kobo::client::request: get_book_list url: https://storeapi.kobo.com/v1/library/sync
+2026-12-18T13:55:20.366256Z  INFO kobo_downloader::kobo::client::request: get_book_list url: https://storeapi.kobo.com/v1/library/sync
+2026-12-18T14:25:29.862809Z  INFO kobo_downloader::kobo::client::request: authenticate url: https://storeapi.kobo.com/v1/auth/device
+2026-12-18T14:25:30.481302Z  INFO kobo_downloader::kobo::client::request: initialization url: https://storeapi.kobo.com/v1/initialization
+2026-12-18T14:25:30.669960Z  INFO kobo_downloader::downloader::update: resources: Resources {
+    get_download_link: "https://storeapi.kobo.com/v1/library/downloadlink",
+    get_download_keys: "https://storeapi.kobo.com/v1/library/downloadkeys",
+    image_url_template: "https://cdn.kobo.com/book-images/{ImageId}/{Width}/{Height}/false/image.jpg",
+    library_sync: "https://storeapi.kobo.com/v1/library/sync",
+    library_search: "https://storeapi.kobo.com/v1/library/search",
+    library_items: "https://storeapi.kobo.com/v1/user/library",
+    device_auth: "https://storeapi.kobo.com/v1/auth/device",
+    device_refresh: "https://storeapi.kobo.com/v1/auth/refresh",
+    sign_in_page: "https://auth.kobobooks.com/ActivateOnWeb",
+    content_access_book: "https://storeapi.kobo.com/v1/products/books/{ProductId}/access",
+    remaining_book_series: "https://storeapi.kobo.com/v1/products/books/series/{SeriesId}",
+    book: "https://storeapi.kobo.com/v1/products/books/{ProductId}",
+    library_book: "https://storeapi.kobo.com/v1/user/library/books/{LibraryItemId}",
+    productsv2: "https://storeapi.kobo.com/v2/products",
+    related_items: "https://storeapi.kobo.com/v1/products/{Id}/related",
+}
+2026-12-18T14:25:30.672951Z  INFO kobo_downloader::kobo::client::request: get_book_list url: https://storeapi.kobo.com/v1/library/sync
+2026-12-18T14:25:38.656438Z  INFO kobo_downloader::kobo::client::request: get_book_list url: https://storeapi.kobo.com/v1/library/sync
+2026-12-18T14:28:55.812352Z  INFO kobo_downloader::kobo::client::request: authenticate url: https://storeapi.kobo.com/v1/auth/device
+2026-12-18T14:29:02.335906Z  INFO kobo_downloader::kobo::client::request: initialization url: https://storeapi.kobo.com/v1/initialization
+2026-12-18T14:29:02.434892Z  INFO kobo_downloader::downloader::update: resources: Resources {
+    get_download_link: "https://storeapi.kobo.com/v1/library/downloadlink",
+    get_download_keys: "https://storeapi.kobo.com/v1/library/downloadkeys",
+    image_url_template: "https://cdn.kobo.com/book-images/{ImageId}/{Width}/{Height}/false/image.jpg",
+    library_sync: "https://storeapi.kobo.com/v1/library/sync",
+    library_search: "https://storeapi.kobo.com/v1/library/search",
+    library_items: "https://storeapi.kobo.com/v1/user/library",
+    device_auth: "https://storeapi.kobo.com/v1/auth/device",
+    device_refresh: "https://storeapi.kobo.com/v1/auth/refresh",
+    sign_in_page: "https://auth.kobobooks.com/ActivateOnWeb",
+    content_access_book: "https://storeapi.kobo.com/v1/products/books/{ProductId}/access",
+    remaining_book_series: "https://storeapi.kobo.com/v1/products/books/series/{SeriesId}",
+    book: "https://storeapi.kobo.com/v1/products/books/{ProductId}",
+    library_book: "https://storeapi.kobo.com/v1/user/library/books/{LibraryItemId}",
+    productsv2: "https://storeapi.kobo.com/v2/products",
+    related_items: "https://storeapi.kobo.com/v1/products/{Id}/related",
+}
+2026-12-18T14:29:02.438071Z  INFO kobo_downloader::kobo::client::request: get_book_list url: https://storeapi.kobo.com/v1/library/sync
+2026-12-18T14:29:18.400015Z  INFO kobo_downloader::kobo::client::request: get_book_list url: https://storeapi.kobo.com/v1/library/sync
+2026-12-18T15:29:45.544141Z  INFO kobo_downloader::kobo::client::request: authenticate url: https://storeapi.kobo.com/v1/auth/device
+2026-12-18T15:29:58.189862Z  INFO kobo_downloader::kobo::client::request: initialization url: https://storeapi.kobo.com/v1/initialization
+2026-12-18T15:29:58.391775Z  INFO kobo_downloader::downloader::update: resources: Resources {
+    get_download_link: "https://storeapi.kobo.com/v1/library/downloadlink",
+    get_download_keys: "https://storeapi.kobo.com/v1/library/downloadkeys",
+    image_url_template: "https://cdn.kobo.com/book-images/{ImageId}/{Width}/{Height}/false/image.jpg",
+    library_sync: "https://storeapi.kobo.com/v1/library/sync",
+    library_search: "https://storeapi.kobo.com/v1/library/search",
+    library_items: "https://storeapi.kobo.com/v1/user/library",
+    device_auth: "https://storeapi.kobo.com/v1/auth/device",
+    device_refresh: "https://storeapi.kobo.com/v1/auth/refresh",
+    sign_in_page: "https://auth.kobobooks.com/ActivateOnWeb",
+    content_access_book: "https://storeapi.kobo.com/v1/products/books/{ProductId}/access",
+    remaining_book_series: "https://storeapi.kobo.com/v1/products/books/series/{SeriesId}",
+    book: "https://storeapi.kobo.com/v1/products/books/{ProductId}",
+    library_book: "https://storeapi.kobo.com/v1/user/library/books/{LibraryItemId}",
+    productsv2: "https://storeapi.kobo.com/v2/products",
+    related_items: "https://storeapi.kobo.com/v1/products/{Id}/related",
+}
+2026-12-18T15:29:58.405101Z  INFO kobo_downloader::kobo::client::request: get_book_list url: https://storeapi.kobo.com/v1/library/sync
+2026-12-18T15:30:16.929629Z DEBUG kobo_downloader::kobo::client::request: drm type: KDRM

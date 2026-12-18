@@ -1,10 +1,10 @@
 use crate::{
-    downloader::{InitStep, settings::Settings},
+    downloader::settings::Settings,
     kobo::Client,
-    screen::{Library, Screen},
+    screen::{Library, LoadStep, Screen},
 };
 use config::Config;
-use gpui_kit::{AppContext, Context, Window};
+use gpui_kit::{AppContext, Context, Entity, Window};
 use std::{env::home_dir, path::PathBuf, sync::LazyLock};
 
 pub static CONFIG_FILE: LazyLock<PathBuf> = LazyLock::new(|| {
@@ -17,7 +17,7 @@ pub static CONFIG_FILE: LazyLock<PathBuf> = LazyLock::new(|| {
 
 #[derive(Debug)]
 pub struct Downloader {
-    pub client: Client,
+    pub client: Entity<Client>,
     pub screen: Screen,
     pub signing_in: bool,
     pub startup_failed: bool,
@@ -31,11 +31,13 @@ impl Downloader {
             .unwrap()
             .try_deserialize::<Settings>()
             .ok();
-        let (client, screen) = settings.map_or_default(|s| {
-            let client = Client::new(s.user, s.auth_token);
-            let screen = Screen::Library(cx.new(|cx| Library::new(window, cx)));
-            (client, screen)
-        });
+        let signed_in = settings.is_some();
+        let client = cx.new(|_| settings.map_or_default(|s| Client::new(s.user, s.auth_token)));
+        let screen = if signed_in {
+            Screen::Library(cx.new(|cx| Library::new(client.clone(), window, cx)))
+        } else {
+            Screen::default()
+        };
 
         Self {
             client,
@@ -55,42 +57,34 @@ impl Downloader {
     pub fn start(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.startup_failed = false;
 
-        // Each step clones the client when it starts, so a step must only be started
-        // once the previous one has finished updating the entity (auth token, resources, books).
-        let mut steps: Vec<(&'static str, InitStep)> = vec![
-            ("Failed to authenticate", Self::authenticate),
-            ("Failed to initialize resources", Self::initialization),
+        let mut steps: Vec<(&'static str, LoadStep<Self>)> = vec![
+            ("Failed to authenticate", Self::authenticate_in),
+            ("Failed to initialize resources", Self::initialization_in),
         ];
 
         if let Screen::Library(_) = &self.screen {
             steps.append(&mut vec![
-                ("Failed to update config", Self::save_settings),
+                ("Failed to update config", Self::save_settings_in),
                 ("Failed to get books", Self::set_books),
-                ("Failed to get book covers", Self::set_book_covers),
+                ("Failed to get book covers", Self::set_book_covers_in),
             ]);
         }
 
-        cx.spawn_in(window, async move |this, cx| {
-            for (title, step) in steps {
-                let result = match this.update(cx, |this, cx| step(this, cx)) {
-                    Ok(task) => task.await,
-                    Err(error) => Err(error.into()),
-                };
-                if let Err(error) = result {
-                    error.display_error(title, cx);
-                    this.update(cx, |this, cx| {
-                        this.startup_failed = true;
-                        cx.notify();
-                    })
-                    .ok();
-                    break;
-                }
+        let startup = self.run_steps(steps, window, cx);
+        cx.spawn(async move |this, cx| {
+            if !startup.await {
+                this.update(cx, |this, cx| {
+                    this.startup_failed = true;
+                    cx.notify();
+                })
+                .ok();
             }
         })
         .detach();
     }
 
     pub fn set_default_library(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.screen = Screen::Library(cx.new(|cx| Library::new(window, cx)));
+        let client = self.client.clone();
+        self.screen = Screen::Library(cx.new(|cx| Library::new(client, window, cx)));
     }
 }

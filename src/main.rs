@@ -1,5 +1,7 @@
 use crate::{downloader::Downloader, error::Result};
-use gpui_kit::{AppContext as _, WindowOptions, application, assets::Assets, init, open_window};
+use gpui_kit::{
+    AppContext as _, TaskExt, WindowOptions, application, assets::Assets, init, open_window,
+};
 use std::{fs::File, sync::Mutex};
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt as _, util::SubscriberInitExt as _};
 
@@ -34,7 +36,7 @@ fn main() -> Result<()> {
         open_window(WindowOptions::default(), cx, |window, cx| {
             cx.new(|cx| Downloader::init(window, cx))
         })
-        .expect("Failed to open window");
+        .detach_and_log_err(cx);
     });
     Ok(())
 }

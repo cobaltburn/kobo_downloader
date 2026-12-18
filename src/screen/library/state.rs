@@ -1,23 +1,29 @@
-use crate::{
-    downloader::{Downloader, InitStep},
-    kobo::request::BookMetadata,
-};
+use crate::kobo::{Client, request::BookMetadata};
+use bytes::Bytes;
 use gpui_kit::{AppContext as _, Context, Entity, Window, component::select::SelectState};
 use std::collections::BTreeMap;
 
 #[derive(Debug)]
 pub struct Library {
+    pub client: Entity<Client>,
     pub books: BTreeMap<String, Vec<BookMetadata>>,
     pub series_select: Entity<SelectState<Vec<String>>>,
 }
 
 impl Library {
-    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(client: Entity<Client>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let series_select =
             cx.new(|cx| SelectState::new(Vec::new(), None, window, cx).searchable(true));
         Self {
+            client,
             series_select,
             books: BTreeMap::default(),
+        }
+    }
+
+    pub fn set_book_cover(&mut self, id: String, bytes: Bytes) {
+        if let Some(book) = self.books_mut().find(|e| e.cover_image_id == id) {
+            book.set_cover_image(bytes);
         }
     }
 
@@ -41,7 +47,16 @@ impl Library {
         self.books.values_mut().flatten()
     }
 
-    pub fn book_covers_ids(&self) -> impl Iterator<Item = &str> {
-        self.books().map(|e| e.cover_image_id.as_str())
+    pub fn set_books(
+        &mut self,
+        books: BTreeMap<String, Vec<BookMetadata>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.books = books;
+        let series: Vec<_> = self.books.keys().cloned().collect();
+        self.series_select.update(cx, |this, cx| {
+            this.set_items(series, window, cx);
+        })
     }
 }
