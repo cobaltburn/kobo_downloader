@@ -5,52 +5,54 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug, Error)]
 pub enum Error {
     #[error(transparent)]
-    ReqwestError(#[from] reqwest::Error),
+    Reqwest(#[from] reqwest::Error),
 
     #[error(transparent)]
-    ReqwestMiddlewareError(#[from] reqwest_middleware::Error),
+    ReqwestMiddleware(#[from] reqwest_middleware::Error),
 
     #[error(transparent)]
-    HtmlParseError(#[from] tl::ParseError),
+    HtmlParse(#[from] tl::ParseError),
 
     #[error(transparent)]
-    UrlParseError(#[from] url::ParseError),
+    UrlParse(#[from] url::ParseError),
 
     #[error(transparent)]
-    StdIoError(#[from] std::io::Error),
+    StdIo(#[from] std::io::Error),
 
     #[error(transparent)]
-    SerdeJsonError(#[from] serde_json::Error),
+    SerdeJson(#[from] serde_json::Error),
 
     #[error(transparent)]
-    InvalidHeaderValueError(#[from] reqwest::header::InvalidHeaderValue),
-    #[error(transparent)]
-    InvalidLengthError(#[from] aes::cipher::InvalidLength),
+    InvalidHeaderValue(#[from] reqwest::header::InvalidHeaderValue),
 
     #[error(transparent)]
-    BlockPaddingError(#[from] aes::cipher::block_padding::Error),
+    InvalidLength(#[from] aes::cipher::InvalidLength),
 
     #[error(transparent)]
-    Base64DecodeError(#[from] base64::DecodeError),
+    BlockPadding(#[from] aes::cipher::block_padding::Error),
 
     #[error(transparent)]
-    ZipError(#[from] zip::result::ZipError),
+    Base64Decode(#[from] base64::DecodeError),
 
     #[error(transparent)]
-    QuickXmlError(#[from] quick_xml::errors::Error),
+    Zip(#[from] zip::result::ZipError),
 
     #[error(transparent)]
-    Utf8Error(#[from] std::str::Utf8Error),
+    QuickXml(#[from] quick_xml::errors::Error),
 
     #[error(transparent)]
-    GpuiError(#[from] gpui_kit::private::anyhow::Error),
+    Utf8(#[from] std::str::Utf8Error),
+
+    #[error(transparent)]
+    Gpui(#[from] gpui_kit::private::anyhow::Error),
 
     #[error("Error: {0:?}")]
-    Error(String),
+    Message(String),
 }
 
 impl Error {
-    pub fn error(error: impl Into<String>) -> Self {
-        Error::Error(error.into())
+    /// An error described by a message, for failures that aren't from another library.
+    pub fn msg(message: impl Into<String>) -> Self {
+        Error::Message(message.into())
     }
 }

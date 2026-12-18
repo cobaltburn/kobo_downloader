@@ -22,7 +22,7 @@ pub fn parse_sign_in_page(html: &str) -> Result<SignInPage> {
         .get_element_by_id(SECTION_ID)
         .and_then(|n| n.get(parser)?.as_tag())
         .and_then(|t| t.attributes().get(POLL_ENDPOINT).flatten())
-        .ok_or(Error::error("data-poll-endpoint not found"))?
+        .ok_or(Error::msg("data-poll-endpoint not found"))?
         .as_utf8_str()
         .to_string();
 
@@ -31,7 +31,7 @@ pub fn parse_sign_in_page(html: &str) -> Result<SignInPage> {
         .last()
         .and_then(|n| n.get(parser)?.as_tag())
         .and_then(|t| t.attributes().get(SRC).flatten())
-        .ok_or(Error::error("qrcode not found"))?
+        .ok_or(Error::msg("qrcode not found"))?
         .as_utf8_str()
         .to_string();
 
@@ -39,7 +39,7 @@ pub fn parse_sign_in_page(html: &str) -> Result<SignInPage> {
         .get_elements_by_class_name(CODE)
         .last()
         .and_then(|n| n.get(parser)?.as_tag())
-        .ok_or(Error::error("code not found"))?
+        .ok_or(Error::msg("code not found"))?
         .inner_text(parser)
         .to_string();
 

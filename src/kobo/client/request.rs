@@ -1,10 +1,11 @@
 use crate::{
     error::{Error, Result},
     kobo::{
-        AFFILIATE, APPLICATION_VERSION, Client, DEFAULT_PLATFORM_ID, DEVICE_OS, DEVICE_OS_VERSION,
-        DISPLAY_PROFILE, INITIALIZATION, KoboConfigurationResponse, Resources, STORE_API,
-        client::{SYNC_HEADER, SYNC_TOKEN_HEADER, TEMP_DIR, TOKEN_TYPE},
-        parse::{SignInPage, parse_sign_in_page},
+        AuthResponse, BookMetadata, Client, ContentInfo, ContentKey, KoboConfigurationResponse,
+        LibrarySyncEntry, Resources,
+        constants::{
+            DISPLAY_PROFILE, INITIALIZATION, STORE_API, SYNC_HEADER, SYNC_TOKEN_HEADER, TOKEN_TYPE,
+        },
     },
 };
 use async_compat::Compat;
@@ -12,38 +13,9 @@ use bytes::Bytes;
 use futures::{Stream, StreamExt as _, future, stream};
 use reqwest::Url;
 use smol::{fs::File, io::AsyncWriteExt as _};
-use std::{collections::BTreeMap, mem, path::PathBuf};
-
-mod auth;
-mod book_list;
-mod content_info;
-mod poll;
-
-pub use auth::*;
-pub use book_list::*;
-pub use content_info::*;
-pub use poll::*;
-
-pub struct SignInSession {
-    pub qr_code: Bytes,
-    pub code: String,
-    pub poll_url: Url,
-}
+use std::{collections::BTreeMap, env, mem, path::PathBuf};
 
 impl Client {
-    pub async fn start_sign_in(&self) -> Result<SignInSession> {
-        let html = self.activate_on_web().await?;
-        let SignInPage { poll, qr, code } = parse_sign_in_page(&html)?;
-        let poll_url = Url::parse(&self.resources.sign_in_page)?.join(&poll)?;
-        let qr_code = self.get_qr_code(&qr).await?;
-
-        Ok(SignInSession {
-            qr_code,
-            code,
-            poll_url,
-        })
-    }
-
     pub async fn authenticate(&self) -> Result<AuthResponse> {
         log::info!("authenticate url: {}", self.resources.device_auth);
         let request = self
@@ -55,7 +27,7 @@ impl Client {
         let content = response.json::<AuthResponse>().await?;
 
         if content.token_type != TOKEN_TYPE {
-            return Err(Error::error("Invalid token type"));
+            return Err(Error::msg("Invalid token type"));
         }
 
         Ok(content)
@@ -69,32 +41,6 @@ impl Client {
         let response = client.get(url).send().await?.error_for_status()?;
         let resources = response.json::<KoboConfigurationResponse>().await?;
         Ok(resources.resources)
-    }
-
-    pub async fn activate_on_web(&self) -> Result<String> {
-        let response = self
-            .client
-            .get(&self.resources.sign_in_page)
-            .query(&[
-                ("pwsdid", self.user.device_id.as_str()),
-                ("pwspid", DEFAULT_PLATFORM_ID),
-                ("wsa", AFFILIATE),
-                ("pwsav", APPLICATION_VERSION),
-                ("pwsdm", DEFAULT_PLATFORM_ID),
-                ("pwspos", DEVICE_OS),
-                ("pwspov", DEVICE_OS_VERSION),
-            ])
-            .send()
-            .await?
-            .error_for_status()?;
-        Ok(response.text().await?)
-    }
-
-    pub async fn get_qr_code(&self, qr_path: &str) -> Result<Bytes> {
-        let url = Url::parse(&self.resources.sign_in_page)?.join(qr_path)?;
-        let client = self.client.clone();
-        let response = client.get(url).send().await?.error_for_status()?;
-        Ok(response.bytes().await?)
     }
 
     pub async fn get_book_list(&self) -> Result<BTreeMap<String, Vec<BookMetadata>>> {
@@ -169,7 +115,7 @@ impl Client {
 
     pub async fn download_raw_epub(&self, product_id: &str) -> Result<(PathBuf, Vec<ContentKey>)> {
         let client = self.client_with_auth()?;
-        let url = self.resources.content_access_book(&product_id);
+        let url = self.resources.content_access_book(product_id);
         let request = client
             .get(url)
             .query(&[("DisplayProfile", DISPLAY_PROFILE)]);
@@ -179,7 +125,7 @@ impl Client {
         let (drm_type, download_url) = content_info
             .content_url()
             .map(|c| (c.drm_type.clone(), c.download_url.clone()))
-            .ok_or_else(|| Error::error("No valid download urls found"))?;
+            .ok_or_else(|| Error::msg("No valid download urls found"))?;
         log::debug!("drm type: {drm_type}");
 
         let response = Compat::new(client.get(download_url).send())
@@ -187,7 +133,7 @@ impl Client {
             .error_for_status()?;
         let mut stream = response.bytes_stream();
 
-        let temp_path = TEMP_DIR.join(product_id);
+        let temp_path = env::temp_dir().join(product_id);
 
         let mut file = File::create(&temp_path).await?;
         while let Some(bytes) = Compat::new(stream.next()).await {

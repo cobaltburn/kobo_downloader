@@ -20,7 +20,7 @@ impl Downloader {
             Button::new("login-button")
                 .label("login")
                 .loading(!self.can_sign_in(cx))
-                .on_click(cx.listener(Self::active_on_web))
+                .on_click(cx.listener(Self::start_sign_in))
         };
 
         Empty::new()
@@ -47,7 +47,7 @@ impl Downloader {
                     .primary()
                     .loading(!self.can_sign_in(cx))
                     .child(IconName::RefreshCw)
-                    .on_click(cx.listener(Self::active_on_web)),
+                    .on_click(cx.listener(Self::start_sign_in)),
             )
             .into_any_element()
     }

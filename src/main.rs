@@ -10,10 +10,11 @@ mod downloader;
 mod error;
 mod kobo;
 mod screen;
+mod steps;
 mod theme;
 mod widget;
 
-const LOG_FILE: &str = "light_novel_translator.log";
+const LOG_FILE: &str = "kobo_downloader.log";
 
 fn main() -> Result<()> {
     let log_file = File::options().create(true).append(true).open(LOG_FILE)?;

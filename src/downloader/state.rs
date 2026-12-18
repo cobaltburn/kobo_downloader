@@ -1,19 +1,10 @@
 use crate::{
     downloader::settings::{Settings, SettingsFile},
     kobo::Client,
-    screen::{Library, LoadStep, Screen},
+    screen::{Library, Screen},
+    steps::{LoadStep, run_steps},
 };
-use config::Config;
 use gpui_kit::{AppContext, Context, Entity, Task, Window};
-use std::{env::home_dir, path::PathBuf, sync::LazyLock};
-
-pub static CONFIG_FILE: LazyLock<PathBuf> = LazyLock::new(|| {
-    home_dir()
-        .expect("How you have no home directory")
-        .join(".config")
-        .join("kobo-downloader")
-        .join("config.json")
-});
 
 #[derive(Debug)]
 pub struct Downloader {
@@ -30,12 +21,7 @@ pub struct Downloader {
 
 impl Downloader {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let settings = Config::builder()
-            .add_source(config::File::from(CONFIG_FILE.clone()).required(false))
-            .build()
-            .unwrap()
-            .try_deserialize::<Settings>()
-            .ok();
+        let settings = Settings::load();
         let signed_in = settings.is_some();
         let client = cx.new(|_| settings.map_or_default(|s| Client::new(s.user, s.auth_token)));
         let screen = if signed_in {
@@ -65,19 +51,19 @@ impl Downloader {
         self.startup_failed = false;
 
         let mut steps: Vec<(&'static str, LoadStep<Self>)> = vec![
-            ("Failed to authenticate", Self::authenticate_in),
-            ("Failed to initialize resources", Self::initialization_in),
+            ("Failed to authenticate", Self::authenticate),
+            ("Failed to initialize resources", Self::initialization),
         ];
 
         if let Screen::Library(_) = &self.screen {
             steps.append(&mut vec![
-                ("Failed to update config", Self::save_settings_in),
-                ("Failed to get books", Self::set_books),
-                ("Failed to get book covers", Self::set_book_covers_in),
+                ("Failed to update config", Self::save_settings),
+                ("Failed to get books", Self::load_books),
+                ("Failed to get book covers", Self::load_book_covers),
             ]);
         }
 
-        let startup = self.run_steps(steps, window, cx);
+        let startup = run_steps(steps, window, cx);
         self.load_task = Some(cx.spawn(async move |this, cx| {
             if !startup.await {
                 this.update(cx, |this, cx| {

@@ -1,4 +1,4 @@
-use crate::kobo::{Client, request::BookMetadata};
+use crate::kobo::{BookMetadata, Client};
 use bytes::Bytes;
 use gpui_kit::{AppContext as _, Context, Entity, Task, Window, component::select::SelectState};
 use std::collections::{BTreeMap, HashSet};

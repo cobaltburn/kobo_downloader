@@ -35,7 +35,7 @@ impl Client {
         let auth_token = self
             .auth_token
             .as_ref()
-            .ok_or(Error::error("Auth token has not been set"))?;
+            .ok_or(Error::msg("Auth token has not been set"))?;
 
         let client = ClientBuilder::new(self.client.clone())
             .with(AuthRetryMiddleware {

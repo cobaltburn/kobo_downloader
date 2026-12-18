@@ -1,4 +1,4 @@
-use crate::{kobo::request::BookMetadata, screen::Library, widget::BookIcon};
+use crate::{kobo::BookMetadata, screen::Library, widget::BookIcon};
 use gpui_kit::{
     ClickEvent, Context, IntoElement, ParentElement as _, Styled as _,
     assets::IconName,

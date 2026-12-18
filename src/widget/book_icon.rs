@@ -9,13 +9,15 @@ use gpui_kit::{
 };
 use std::sync::Arc;
 
+type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+
 #[derive(IntoElement)]
 pub struct BookIcon {
     pub width: Pixels,
     pub title: SharedString,
     pub active: bool,
     pub cover_image: Option<Arc<Image>>,
-    pub on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
+    pub on_click: Option<ClickHandler>,
 }
 
 impl BookIcon {

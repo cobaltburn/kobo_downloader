@@ -1,8 +1,9 @@
 use crate::{
-    dialogs::{ErrorDialog as _, TaskExt, select_save_file},
+    dialogs::{TaskExt as _, select_save_file},
     error::{Error, Result},
     kobo::drm::remove_kobo_drm,
-    screen::{Library, LoadStep},
+    screen::Library,
+    steps::{LoadStep, run_steps},
 };
 use async_compat::Compat;
 use gpui_kit::{AppContext, ClickEvent, Context, EventEmitter, Task, Window};
@@ -25,9 +26,9 @@ impl Library {
     pub fn refresh_library(&mut self, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>) {
         let steps: Vec<(&'static str, LoadStep<Self>)> = vec![
             ("Failed to get books", Self::load_books),
-            ("Failed to get book covers", Self::set_book_covers_in),
+            ("Failed to get book covers", Self::load_book_covers),
         ];
-        self.refresh_task = Some(self.run_steps(steps, window, cx));
+        self.refresh_task = Some(run_steps(steps, window, cx));
     }
 
     pub fn load_books(&self, window: &mut Window, cx: &mut Context<Self>) -> Task<Result<()>> {
@@ -42,11 +43,7 @@ impl Library {
         })
     }
 
-    pub fn set_book_covers_in(&self, _: &mut Window, cx: &mut Context<Self>) -> Task<Result<()>> {
-        self.set_book_covers(cx)
-    }
-
-    pub fn set_book_covers(&self, cx: &mut Context<Self>) -> Task<Result<()>> {
+    pub fn load_book_covers(&self, _: &mut Window, cx: &mut Context<Self>) -> Task<Result<()>> {
         let cover_ids: Vec<_> = self.cover_ids().map(ToString::to_string).collect();
         let client = self.client.read(cx).clone();
         cx.spawn(async move |this, cx| {
@@ -63,27 +60,6 @@ impl Library {
             }
 
             Ok(())
-        })
-    }
-
-    pub fn run_steps(
-        &self,
-        steps: Vec<(&'static str, LoadStep<Self>)>,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) -> Task<bool> {
-        cx.spawn_in(window, async move |this, cx| {
-            for (title, step) in steps {
-                let result = match this.update_in(cx, |this, window, cx| step(this, window, cx)) {
-                    Ok(task) => task.await,
-                    Err(error) => Err(error.into()),
-                };
-                if let Err(error) = result {
-                    error.display_error(title, cx);
-                    return false;
-                }
-            }
-            true
         })
     }
 
@@ -110,7 +86,7 @@ impl Library {
             let task = cx
                 .background_spawn(async move {
                     let (temp_path, content_keys) = client.download_raw_epub(&product_id).await?;
-                    remove_kobo_drm(key, temp_path, handle.path(), content_keys)
+                    remove_kobo_drm(&key, temp_path, handle.path(), &content_keys)
                 })
                 .await;
 

@@ -1,4 +1,4 @@
-use crate::kobo::{AUTH, REFRESH, STORE_API};
+use crate::kobo::constants::{AUTH, REFRESH, STORE_API};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1,6 +1,6 @@
 use crate::{
     error::{Error, Result},
-    kobo::{parse::bind_spine_toc, request::ContentKey},
+    kobo::{ContentKey, parse::bind_spine_toc},
 };
 use aes::{
     Aes128,
@@ -18,17 +18,17 @@ use std::{
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 pub fn remove_kobo_drm(
-    key: Vec<u8>,
+    key: &[u8],
     temp_path: impl AsRef<Path>,
     save_path: impl AsRef<Path>,
-    content_keys: Vec<ContentKey>,
+    content_keys: &[ContentKey],
 ) -> Result<()> {
     let mut archive = ZipArchive::new(File::open(&temp_path)?)?;
     let mut new_archive = ZipWriter::new(File::create(save_path)?);
     for i in 0..archive.len() {
         let name = archive
             .name_for_index(i)
-            .ok_or_else(|| Error::error(format!("No name for zip entry {i}")))??
+            .ok_or_else(|| Error::msg(format!("No name for zip entry {i}")))??
             .to_string();
 
         let content_key = content_keys.iter().find(|e| e.name == name);
@@ -67,8 +67,8 @@ pub fn decrypt_content(key: &[u8], mut content: Vec<u8>, content_key: &str) -> R
     let decrypted_content_key =
         Aes128EcbDec::new_from_slice(key)?.decrypt_padded::<NoPadding>(&mut content_key)?;
 
-    if content.is_empty() || content.len() % 16 != 0 {
-        return Err(Error::error(format!(
+    if content.is_empty() || !content.len().is_multiple_of(16) {
+        return Err(Error::msg(format!(
             "Encrypted content is not AES block aligned ({} bytes)",
             content.len()
         )));

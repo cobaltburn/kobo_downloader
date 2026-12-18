@@ -1,8 +1,8 @@
 use crate::{
     error::Result,
     kobo::{
-        request::AuthRefresh,
-        user::{APPLICATION_VERSION, DEFAULT_PLATFORM_ID},
+        AuthRefresh,
+        constants::{APPLICATION_VERSION, DEFAULT_PLATFORM_ID},
     },
 };
 use base64::{Engine as _, engine::general_purpose};

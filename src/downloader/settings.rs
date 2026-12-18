@@ -1,8 +1,8 @@
 use crate::{
-    downloader::CONFIG_FILE,
     error::{Error, Result},
     kobo::{Token, User},
 };
+use config::Config;
 use futures::channel::oneshot;
 use gpui_kit::{App, AppContext as _, Task};
 use serde::{Deserialize, Serialize};
@@ -10,15 +10,38 @@ use smol::channel::{self, Sender};
 #[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
 use std::{
+    env::home_dir,
     fs::{self, DirBuilder, OpenOptions},
     io::{self, ErrorKind, Write as _},
     path::{Path, PathBuf},
+    sync::LazyLock,
 };
 
+static CONFIG_FILE: LazyLock<PathBuf> = LazyLock::new(|| {
+    home_dir()
+        .expect("How you have no home directory")
+        .join(".config")
+        .join("kobo-downloader")
+        .join("config.json")
+});
+
+/// What's remembered between launches, so the user stays signed in.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Settings {
     pub user: User,
     pub auth_token: Option<Token>,
+}
+
+impl Settings {
+    /// The saved settings, or `None` if nobody is signed in.
+    pub fn load() -> Option<Self> {
+        Config::builder()
+            .add_source(config::File::from(CONFIG_FILE.clone()).required(false))
+            .build()
+            .unwrap()
+            .try_deserialize()
+            .ok()
+    }
 }
 
 enum Change {
@@ -67,7 +90,7 @@ impl SettingsFile {
     /// The change is queued right away, so it's ordered by when this is called
     /// rather than when the returned task is polled.
     fn queue(&self, change: Change, cx: &App) -> Task<Result<()>> {
-        let stopped = || Error::error("The config file writer has stopped");
+        let stopped = || Error::msg("The config file writer has stopped");
         let (done, result) = oneshot::channel();
         if self.changes.try_send((change, done)).is_err() {
             return Task::ready(Err(stopped()));

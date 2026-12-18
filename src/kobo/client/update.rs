@@ -1,4 +1,4 @@
-use crate::kobo::{Client, Resources, Token, request::AuthResponse};
+use crate::kobo::{AuthResponse, Client, Resources, Token};
 use std::sync::{Arc, RwLock};
 
 impl Client {

@@ -1,17 +1,10 @@
+use crate::kobo::{
+    AuthPost,
+    constants::{AFFILIATE, APPLICATION_VERSION, DEFAULT_PLATFORM_ID},
+};
 use base64::{Engine, engine::general_purpose};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-
-use crate::kobo::request::AuthPost;
-
-pub const AFFILIATE: &str = "Kobo";
-pub const APPLICATION_VERSION: &str = "4.38.23171";
-pub const DEFAULT_PLATFORM_ID: &str = "00000000-0000-0000-0000-000000000373";
-pub const DISPLAY_PROFILE: &str = "Android";
-// pub const DEVICE_MODEL: &str = "Kobo Aura ONE";
-pub const DEVICE_OS: &str = "3.0.35+";
-pub const DEVICE_OS_VERSION: &str = "NA";
-// pub const USER_AGENT: &str = "Mozilla/5.0 (Linux; U; Android 2.0; en-us;) AppleWebKit/538.1 (KHTML, like Gecko) Version/4.0 Mobile Safari/538.1 (Kobo Touch 0373/4.38.23171)";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct User {
