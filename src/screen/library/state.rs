@@ -1,7 +1,7 @@
 use crate::kobo::{Client, request::BookMetadata};
 use bytes::Bytes;
 use gpui_kit::{
-    AppContext as _, Context, Entity, EventEmitter, Window, component::select::SelectState,
+    AppContext as _, Context, Entity, EventEmitter, Task, Window, component::select::SelectState,
 };
 use std::collections::BTreeMap;
 
@@ -10,6 +10,9 @@ pub struct Library {
     pub client: Entity<Client>,
     pub books: BTreeMap<String, Vec<BookMetadata>>,
     pub series_select: Entity<SelectState<Vec<String>>>,
+    /// Held so that logging out, which drops the library, cancels the refresh
+    /// instead of letting it fail against the logged out client.
+    pub refresh_task: Option<Task<bool>>,
 }
 
 /// Requests the library can't handle itself, so it sends them to the `Downloader`.
@@ -28,6 +31,7 @@ impl Library {
             client,
             series_select,
             books: BTreeMap::default(),
+            refresh_task: None,
         }
     }
 

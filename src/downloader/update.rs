@@ -1,14 +1,12 @@
 use crate::{
-    downloader::{CONFIG_FILE, Downloader, settings::Settings},
-    error::{Error, Result, TaskExt as _},
+    downloader::{Downloader, settings::Settings},
+    error::{Result, TaskExt as _},
     kobo::request::{SignInSession, UserInfo, poll_activation},
     screen::{Library, LibraryEvent, LoadStep, Screen, SignIn},
 };
 use async_compat::Compat;
 use futures::StreamExt;
 use gpui_kit::{App, AppContext as _, ClickEvent, Context, Entity, Task, Window};
-use smol::fs;
-use std::io::ErrorKind;
 
 impl Downloader {
     pub fn on_library_event(
@@ -25,18 +23,24 @@ impl Downloader {
 
     /// Forgets the user and goes back to the landing screen.
     /// The saved settings are removed so the next launch doesn't sign them back in.
+    /// The removal is queued after any save already in progress, so it always wins.
     pub fn logout(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // Anything still running belongs to the old user. Dropping the library also
+        // cancels its refresh.
+        self.load_task = None;
+        self.sign_in_request = None;
         self.client.update(cx, |client, _| client.logout());
         self.screen = Screen::Landing;
-        cx.notify();
 
-        cx.background_spawn(async {
-            match fs::remove_file(&*CONFIG_FILE).await {
-                Err(error) if error.kind() != ErrorKind::NotFound => Err(Error::from(error)),
-                _ => Ok(()),
-            }
-        })
-        .detach_and_prompt_err("Failed to remove saved login", window, cx);
+        self.settings_file.remove(cx).detach_and_prompt_err(
+            "Failed to remove saved login",
+            window,
+            cx,
+        );
+
+        // Set the new device up the same way a fresh install does.
+        self.start(window, cx);
+        cx.notify();
     }
 
     pub fn authenticate_in(&self, _: &mut Window, cx: &mut Context<Self>) -> Task<Result<()>> {
@@ -142,14 +146,7 @@ impl Downloader {
             auth_token,
         };
 
-        cx.background_spawn(async move {
-            let contents = serde_json::to_string_pretty(&settings)?;
-            if let Some(dir) = CONFIG_FILE.parent() {
-                fs::create_dir_all(dir).await?;
-            }
-            fs::write(&*CONFIG_FILE, contents.as_str()).await?;
-            Ok(())
-        })
+        self.settings_file.save(settings, cx)
     }
 
     pub fn retry_start(&mut self, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -162,32 +159,29 @@ impl Downloader {
 
     /// The sign in url only exists once `initialization` has finished.
     pub fn can_sign_in(&self, cx: &App) -> bool {
-        !self.signing_in && !self.client.read(cx).resources.sign_in_page.is_empty()
+        self.sign_in_request.is_none() && !self.client.read(cx).resources.sign_in_page.is_empty()
     }
 
     pub fn active_on_web(&mut self, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>) {
         if !self.can_sign_in(cx) {
             return;
         }
-        self.signing_in = true;
-        cx.notify();
 
         let client = self.client.read(cx).clone();
         let request = cx.background_spawn(Compat::new(async move { client.start_sign_in().await }));
-        cx.spawn_in(window, async move |this, cx| {
+        self.sign_in_request = Some(cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
             this.update_in(cx, |this, window, cx| {
-                this.signing_in = false;
+                this.sign_in_request = None;
                 match result {
-                    // The old code was used while this one was loading.
-                    Ok(_) if matches!(this.screen, Screen::Library(_)) => (),
                     Ok(session) => this.show_sign_in(session, window, cx),
                     Err(error) => error.prompt("Failed to get login information", window, cx),
                 }
                 cx.notify();
             })
-        })
-        .detach();
+            .ok();
+        }));
+        cx.notify();
     }
 
     fn show_sign_in(&mut self, session: SignInSession, window: &Window, cx: &mut Context<Self>) {
@@ -218,6 +212,8 @@ impl Downloader {
     ) {
         match result {
             Ok(Some(user)) => {
+                // The old code was used while a new one was loading, so it's not needed.
+                self.sign_in_request = None;
                 self.client.update(cx, |client, _| {
                     client
                         .user
@@ -242,7 +238,10 @@ impl Downloader {
             ("Failed to get books", Self::set_books),
             ("Failed to get book covers", Self::set_book_covers_in),
         ];
-        self.run_steps(steps, window, cx).detach();
+        let load = self.run_steps(steps, window, cx);
+        self.load_task = Some(cx.spawn(async move |_, _| {
+            load.await;
+        }));
     }
 
     /// Runs the steps in order, stopping at the first failure and showing its error.

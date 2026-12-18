@@ -19,7 +19,7 @@ impl Library {
             ("Failed to get books", Self::load_books),
             ("Failed to get book covers", Self::set_book_covers_in),
         ];
-        self.run_steps(steps, window, cx).detach();
+        self.refresh_task = Some(self.run_steps(steps, window, cx));
     }
 
     pub fn load_books(&self, window: &mut Window, cx: &mut Context<Self>) -> Task<Result<()>> {

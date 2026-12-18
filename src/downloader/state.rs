@@ -1,10 +1,10 @@
 use crate::{
-    downloader::settings::Settings,
+    downloader::settings::{Settings, SettingsFile},
     kobo::Client,
     screen::{Library, LoadStep, Screen},
 };
 use config::Config;
-use gpui_kit::{AppContext, Context, Entity, Window};
+use gpui_kit::{AppContext, Context, Entity, Task, Window};
 use std::{env::home_dir, path::PathBuf, sync::LazyLock};
 
 pub static CONFIG_FILE: LazyLock<PathBuf> = LazyLock::new(|| {
@@ -18,8 +18,13 @@ pub static CONFIG_FILE: LazyLock<PathBuf> = LazyLock::new(|| {
 #[derive(Debug)]
 pub struct Downloader {
     pub client: Entity<Client>,
+    pub settings_file: SettingsFile,
     pub screen: Screen,
-    pub signing_in: bool,
+    /// The running `start` or `load_library` steps. Held so logging out cancels them,
+    /// so they can't write the old user back into the client or into the next session.
+    pub load_task: Option<Task<()>>,
+    /// The request for a sign in code. Held so logging out cancels it.
+    pub sign_in_request: Option<Task<()>>,
     pub startup_failed: bool,
 }
 
@@ -41,8 +46,10 @@ impl Downloader {
 
         Self {
             client,
+            settings_file: SettingsFile::new(cx),
             screen,
-            signing_in: false,
+            load_task: None,
+            sign_in_request: None,
             startup_failed: false,
         }
     }
@@ -71,7 +78,7 @@ impl Downloader {
         }
 
         let startup = self.run_steps(steps, window, cx);
-        cx.spawn(async move |this, cx| {
+        self.load_task = Some(cx.spawn(async move |this, cx| {
             if !startup.await {
                 this.update(cx, |this, cx| {
                     this.startup_failed = true;
@@ -79,8 +86,7 @@ impl Downloader {
                 })
                 .ok();
             }
-        })
-        .detach();
+        }));
     }
 
     pub fn set_default_library(&mut self, window: &mut Window, cx: &mut Context<Self>) {
