@@ -12,7 +12,7 @@ use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
 use std::{
     fs::{self, DirBuilder, OpenOptions},
     io::{self, ErrorKind, Write as _},
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -41,6 +41,12 @@ impl SettingsFile {
     pub fn new(cx: &App) -> Self {
         let (changes, queue) = channel::unbounded::<Request>();
         cx.background_spawn(async move {
+            // A save interrupted by a crash leaves its temporary file behind, holding the
+            // tokens. Remove it before anything else, whether or not the user is signed in.
+            let stale = smol::unblock(|| remove_if_exists(&temp_path(&CONFIG_FILE))).await;
+            if let Err(error) = stale {
+                log::warn!("Failed to remove a leftover temporary config file: {error}");
+            }
             while let Ok((change, done)) = queue.recv().await {
                 let result = smol::unblock(move || change.apply()).await;
                 done.send(result).ok();
@@ -77,12 +83,21 @@ impl Change {
                 let contents = serde_json::to_vec_pretty(&settings)?;
                 write_private(&CONFIG_FILE, &contents)?;
             }
-            Change::Remove => match fs::remove_file(&*CONFIG_FILE) {
-                Err(error) if error.kind() != ErrorKind::NotFound => return Err(error.into()),
-                _ => (),
-            },
+            Change::Remove => remove_if_exists(&CONFIG_FILE)?,
         }
         Ok(())
+    }
+}
+
+/// The temporary file `write_private` writes to before renaming it into place.
+fn temp_path(path: &Path) -> PathBuf {
+    path.with_added_extension("tmp")
+}
+
+fn remove_if_exists(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() != ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
     }
 }
 
@@ -104,14 +119,21 @@ fn write_private(path: &Path, contents: &[u8]) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         dir.create(parent)?;
     }
-    let temp = path.with_extension("json.tmp");
-    options.open(&temp)?.write_all(contents)?;
-    fs::rename(&temp, path)
+    let temp = temp_path(path);
+    let written = options
+        .open(&temp)
+        .and_then(|mut file| file.write_all(contents))
+        .and_then(|()| fs::rename(&temp, path));
+    if written.is_err() {
+        // Don't leave a partial copy of the tokens behind.
+        remove_if_exists(&temp).ok();
+    }
+    written
 }
 
 #[cfg(all(test, unix))]
 mod tests {
-    use super::write_private;
+    use super::{temp_path, write_private};
     use std::{fs, os::unix::fs::PermissionsExt as _};
 
     #[test]
@@ -129,7 +151,22 @@ mod tests {
         write_private(&path, b"second").unwrap();
         assert_eq!(mode(&path), 0o600);
         assert_eq!(fs::read(&path).unwrap(), b"second");
-        assert!(!path.with_extension("json.tmp").exists());
+        assert!(!temp_path(&path).exists());
+
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn failed_save_leaves_no_tokens_behind() {
+        let dir =
+            std::env::temp_dir().join(format!("kobo-settings-cleanup-{}", std::process::id()));
+        let path = dir.join("config.json");
+        assert_eq!(temp_path(&path), dir.join("config.json.tmp"));
+
+        // A non-empty directory where the config goes makes the rename fail.
+        fs::create_dir_all(path.join("blocker")).unwrap();
+        assert!(write_private(&path, b"tokens").is_err());
+        assert!(!temp_path(&path).exists());
 
         fs::remove_dir_all(&dir).unwrap();
     }
