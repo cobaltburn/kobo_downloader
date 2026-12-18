@@ -17,7 +17,12 @@ impl Library {
             .p_2()
             .gap_2()
             .w_full()
-            .child(Button::new("logout-button").primary().label("logout"))
+            .child(
+                Button::new("logout-button")
+                    .primary()
+                    .label("logout")
+                    .on_click(cx.listener(Self::logout)),
+            )
             .child(Select::new(&self.series_select))
             .child(
                 Button::new("refresh-button")

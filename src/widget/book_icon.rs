@@ -2,7 +2,7 @@ use gpui_kit::{
     App, ClickEvent, Image, IntoElement, ParentElement, Pixels, RenderOnce, SharedString,
     Styled as _, Window,
     base::{Button, v_flex},
-    component::{Sizable, label::Label, skeleton::Skeleton, spinner::Spinner},
+    component::{label::Label, skeleton::Skeleton},
     div, img,
     prelude::FluentBuilder,
     px,

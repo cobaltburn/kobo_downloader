@@ -34,7 +34,7 @@ impl Downloader {
         let signed_in = settings.is_some();
         let client = cx.new(|_| settings.map_or_default(|s| Client::new(s.user, s.auth_token)));
         let screen = if signed_in {
-            Screen::Library(cx.new(|cx| Library::new(client.clone(), window, cx)))
+            Self::library_screen(client.clone(), window, cx)
         } else {
             Screen::default()
         };
@@ -84,7 +84,19 @@ impl Downloader {
     }
 
     pub fn set_default_library(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let client = self.client.clone();
-        self.screen = Screen::Library(cx.new(|cx| Library::new(client, window, cx)));
+        self.screen = Self::library_screen(self.client.clone(), window, cx);
+    }
+
+    /// Every library is subscribed to, so its events (like logout) reach us.
+    /// The subscription is detached since gpui drops it along with the library.
+    fn library_screen(
+        client: Entity<Client>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Screen {
+        let library = cx.new(|cx| Library::new(client, window, cx));
+        cx.subscribe_in(&library, window, Self::on_library_event)
+            .detach();
+        Screen::Library(library)
     }
 }

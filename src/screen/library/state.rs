@@ -1,6 +1,8 @@
 use crate::kobo::{Client, request::BookMetadata};
 use bytes::Bytes;
-use gpui_kit::{AppContext as _, Context, Entity, Window, component::select::SelectState};
+use gpui_kit::{
+    AppContext as _, Context, Entity, EventEmitter, Window, component::select::SelectState,
+};
 use std::collections::BTreeMap;
 
 #[derive(Debug)]
@@ -9,6 +11,14 @@ pub struct Library {
     pub books: BTreeMap<String, Vec<BookMetadata>>,
     pub series_select: Entity<SelectState<Vec<String>>>,
 }
+
+/// Requests the library can't handle itself, so it sends them to the `Downloader`.
+#[derive(Debug, Clone)]
+pub enum LibraryEvent {
+    Logout,
+}
+
+impl EventEmitter<LibraryEvent> for Library {}
 
 impl Library {
     pub fn new(client: Entity<Client>, window: &mut Window, cx: &mut Context<Self>) -> Self {

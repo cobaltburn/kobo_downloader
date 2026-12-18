@@ -2,13 +2,18 @@ use crate::{
     dialogs::select_save_file,
     error::{Error, Result, TaskExt},
     kobo::drm::remove_kobo_drm,
-    screen::{Library, LoadStep},
+    screen::{Library, LibraryEvent, LoadStep},
 };
 use async_compat::Compat;
 use gpui_kit::{AppContext, ClickEvent, Context, Task, Window};
 use smol::stream::StreamExt as _;
 
 impl Library {
+    /// The `Downloader` owns the screen and the client, so it does the logging out.
+    pub fn logout(&mut self, _: &ClickEvent, _: &mut Window, cx: &mut Context<Self>) {
+        cx.emit(LibraryEvent::Logout);
+    }
+
     pub fn refresh_library(&mut self, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>) {
         let steps: Vec<(&'static str, LoadStep<Self>)> = vec![
             ("Failed to get books", Self::load_books),

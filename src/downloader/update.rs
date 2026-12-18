@@ -1,15 +1,44 @@
 use crate::{
     downloader::{CONFIG_FILE, Downloader, settings::Settings},
-    error::Result,
+    error::{Error, Result, TaskExt as _},
     kobo::request::{SignInSession, UserInfo, poll_activation},
-    screen::{LoadStep, Screen, SignIn},
+    screen::{Library, LibraryEvent, LoadStep, Screen, SignIn},
 };
 use async_compat::Compat;
 use futures::StreamExt;
-use gpui_kit::{App, AppContext as _, ClickEvent, Context, Task, Window};
+use gpui_kit::{App, AppContext as _, ClickEvent, Context, Entity, Task, Window};
 use smol::fs;
+use std::io::ErrorKind;
 
 impl Downloader {
+    pub fn on_library_event(
+        &mut self,
+        _: &Entity<Library>,
+        event: &LibraryEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            LibraryEvent::Logout => self.logout(window, cx),
+        }
+    }
+
+    /// Forgets the user and goes back to the landing screen.
+    /// The saved settings are removed so the next launch doesn't sign them back in.
+    pub fn logout(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.client.update(cx, |client, _| client.logout());
+        self.screen = Screen::Landing;
+        cx.notify();
+
+        cx.background_spawn(async {
+            match fs::remove_file(&*CONFIG_FILE).await {
+                Err(error) if error.kind() != ErrorKind::NotFound => Err(Error::from(error)),
+                _ => Ok(()),
+            }
+        })
+        .detach_and_prompt_err("Failed to remove saved login", window, cx);
+    }
+
     pub fn authenticate_in(&self, _: &mut Window, cx: &mut Context<Self>) -> Task<Result<()>> {
         self.authenticate(cx)
     }
@@ -98,6 +127,10 @@ impl Downloader {
     }
 
     pub fn save_settings(&self, cx: &mut Context<Self>) -> Task<Result<()>> {
+        // Logged out while loading, so don't bring the removed settings back.
+        if !matches!(self.screen, Screen::Library(_)) {
+            return Task::ready(Ok(()));
+        }
         let client = self.client.read(cx);
         let auth_token = client
             .auth_token
