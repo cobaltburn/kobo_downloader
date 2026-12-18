@@ -1,9 +1,7 @@
 use bytes::Bytes;
-use gpui_kit::{ClickEvent, Context, Image, ImageFormat, IntoElement};
+use gpui_kit::{Image, ImageFormat};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-
-use crate::{screen::Library, widget::BookIcon};
 
 /// A single element of the top-level JSON array.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -55,16 +53,6 @@ pub struct BookMetadata {
 }
 
 impl BookMetadata {
-    pub fn icon(&self, cx: &Context<Library>) -> impl IntoElement {
-        let title = self.title.clone();
-        let revision_id = self.revision_id.clone();
-        BookIcon::new(self.title.as_str(), self.cover_image.clone()).on_click(cx.listener(
-            move |this, _: &ClickEvent, window, cx| {
-                this.download_epub(title.clone(), revision_id.clone(), window, cx)
-            },
-        ))
-    }
-
     pub fn set_cover_image(&mut self, bytes: Bytes) {
         self.cover_image = Some(Arc::new(Image::from_bytes(
             ImageFormat::Jpeg,

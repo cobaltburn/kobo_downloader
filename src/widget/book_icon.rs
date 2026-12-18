@@ -1,8 +1,8 @@
 use gpui_kit::{
-    App, ClickEvent, Image, IntoElement, ParentElement, Pixels, RenderOnce, SharedString,
-    Styled as _, Window,
+    AnyElement, App, ClickEvent, Image, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, Styled as _, Window,
     base::{Button, v_flex},
-    component::{label::Label, skeleton::Skeleton},
+    component::{Sizable, label::Label, skeleton::Skeleton, spinner::Spinner},
     div, img,
     prelude::FluentBuilder,
     px,
@@ -11,16 +11,22 @@ use std::sync::Arc;
 
 #[derive(IntoElement)]
 pub struct BookIcon {
-    pub title: SharedString,
     pub width: Pixels,
+    pub title: SharedString,
+    pub active: bool,
     pub cover_image: Option<Arc<Image>>,
     pub on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
 }
 
 impl BookIcon {
-    pub fn new(title: impl Into<SharedString>, cover_image: Option<Arc<Image>>) -> Self {
+    pub fn new(
+        title: impl Into<SharedString>,
+        cover_image: Option<Arc<Image>>,
+        active: bool,
+    ) -> Self {
         Self {
             cover_image,
+            active,
             title: title.into(),
             width: px(250.0),
             on_click: None,
@@ -42,12 +48,7 @@ impl RenderOnce for BookIcon {
             .child(
                 v_flex()
                     .gap_2()
-                    .child(div().flex().items_center().justify_center().child(
-                        self.cover_image.map_or_else(
-                            || Skeleton::new().min_h_80().into_any_element(),
-                            |source| img(source).into_any_element(),
-                        ),
-                    ))
+                    .child(book_image(self.cover_image, self.active))
                     .child(
                         Label::new(self.title)
                             .h_10()
@@ -58,4 +59,28 @@ impl RenderOnce for BookIcon {
             )
             .when_some(self.on_click, |b, handler| b.on_click(handler))
     }
+}
+
+fn book_image(cover_image: Option<Arc<Image>>, active: bool) -> impl IntoElement {
+    div()
+        .flex()
+        .relative()
+        .items_center()
+        .justify_center()
+        .child(cover_image.map_or_else(image_skeleton, |source| img(source).into_any_element()))
+        .when(active, |e| e.child(center_spinner()))
+}
+
+fn image_skeleton() -> AnyElement {
+    Skeleton::new().min_h_80().into_any_element()
+}
+
+fn center_spinner() -> impl IntoElement {
+    div()
+        .flex()
+        .inset_0()
+        .absolute()
+        .items_center()
+        .justify_center()
+        .child(Spinner::new().with_size(px(128.0)))
 }

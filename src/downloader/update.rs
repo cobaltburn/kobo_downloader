@@ -1,6 +1,7 @@
 use crate::{
+    dialogs::{ErrorDialog as _, TaskExt as _},
     downloader::{Downloader, settings::Settings},
-    error::{Result, TaskExt as _},
+    error::Result,
     kobo::request::{SignInSession, UserInfo, poll_activation},
     screen::{Library, LibraryEvent, LoadStep, Screen, SignIn},
 };

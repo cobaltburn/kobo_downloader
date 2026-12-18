@@ -1,12 +1,20 @@
 use crate::{
-    dialogs::select_save_file,
-    error::{Error, Result, TaskExt},
+    dialogs::{ErrorDialog as _, TaskExt, select_save_file},
+    error::{Error, Result},
     kobo::drm::remove_kobo_drm,
-    screen::{Library, LibraryEvent, LoadStep},
+    screen::{Library, LoadStep},
 };
 use async_compat::Compat;
-use gpui_kit::{AppContext, ClickEvent, Context, Task, Window};
+use gpui_kit::{AppContext, ClickEvent, Context, EventEmitter, Task, Window};
 use smol::stream::StreamExt as _;
+
+/// Requests the library can't handle itself, so it sends them to the `Downloader`.
+#[derive(Debug, Clone)]
+pub enum LibraryEvent {
+    Logout,
+}
+
+impl EventEmitter<LibraryEvent> for Library {}
 
 impl Library {
     /// The `Downloader` owns the screen and the client, so it does the logging out.
@@ -80,26 +88,37 @@ impl Library {
     }
 
     pub fn download_epub(
-        &self,
+        &mut self,
+        isbn: String,
         title: String,
         product_id: String,
         window: &Window,
         cx: &mut Context<Self>,
     ) {
         let client = self.client.read_with(cx, |this, _| this.clone());
-        cx.spawn(async move |_, cx| {
+        cx.spawn(async move |this, cx| {
             let Some(handle) = select_save_file(title).await else {
                 return Ok(());
             };
 
+            this.update(cx, |this, cx| {
+                this.active_downloads.insert(isbn.clone());
+                cx.notify();
+            })?;
+
             let key = client.user.sha256_key();
-            let (temp_path, content_keys) = cx
-                .background_spawn(async move { client.download_raw_epub(&product_id).await })
-                .await?;
-            cx.background_spawn(async move {
-                remove_kobo_drm(key, temp_path, handle.path(), content_keys)
-            })
-            .await?;
+            let task = cx
+                .background_spawn(async move {
+                    let (temp_path, content_keys) = client.download_raw_epub(&product_id).await?;
+                    remove_kobo_drm(key, temp_path, handle.path(), content_keys)
+                })
+                .await;
+
+            this.update(cx, |this, cx| {
+                this.active_downloads.remove(&isbn);
+                cx.notify();
+            })?;
+            task?;
 
             Ok::<_, Error>(())
         })

@@ -1,6 +1,6 @@
-use crate::screen::Library;
+use crate::{kobo::request::BookMetadata, screen::Library, widget::BookIcon};
 use gpui_kit::{
-    Context, IntoElement, ParentElement as _, Styled as _,
+    ClickEvent, Context, IntoElement, ParentElement as _, Styled as _,
     assets::IconName,
     base::h_flex,
     component::{
@@ -45,6 +45,19 @@ impl Library {
     }
 
     pub fn book_icons(&self, cx: &Context<Self>) -> impl Iterator<Item = impl IntoElement> {
-        self.visible_books(cx).map(|book| book.icon(cx))
+        self.visible_books(cx).map(|book| self.book_icon(book, cx))
+    }
+
+    pub fn book_icon(&self, book: &BookMetadata, cx: &Context<Self>) -> impl IntoElement {
+        let isbn = book.isbn.clone();
+        let title = book.title.clone();
+        let revision_id = book.revision_id.clone();
+        let active = self.active_downloads.contains(&isbn);
+
+        BookIcon::new(book.title.as_str(), book.cover_image.clone(), active).on_click(cx.listener(
+            move |this, _: &ClickEvent, window, cx| {
+                this.download_epub(isbn.clone(), title.clone(), revision_id.clone(), window, cx)
+            },
+        ))
     }
 }

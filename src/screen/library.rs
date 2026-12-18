@@ -4,3 +4,4 @@ mod view;
 mod widget;
 
 pub use state::*;
+pub use update::*;
